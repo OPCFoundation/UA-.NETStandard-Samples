@@ -688,7 +688,8 @@ namespace Opc.Ua.Samples.Tests
 
             await using TestClient workstation = await TestClient
                 .ConnectWithCertificateAsync(
-                    EndpointUrl, "maintenance workstation", WorkstationSubject, encrypted: true, ct: ct)
+                    EndpointUrl, "maintenance workstation", WorkstationSubject, encrypted: true,
+                    userTrustedBy: ServerConfiguration, ct: ct)
                 .ConfigureAwait(false);
 
             await TestContext.Out
@@ -725,7 +726,8 @@ namespace Opc.Ua.Samples.Tests
 
             // a different client signed in with its own certificate: right endpoint, wrong subject
             await using TestClient stranger = await TestClient
-                .ConnectWithCertificateAsync(EndpointUrl, "another client", null, encrypted: true, ct: ct)
+                .ConnectWithCertificateAsync(
+                    EndpointUrl, "another client", null, encrypted: true, userTrustedBy: ServerConfiguration, ct: ct)
                 .ConfigureAwait(false);
 
             Assert.That(
@@ -750,7 +752,8 @@ namespace Opc.Ua.Samples.Tests
             // sign in itself succeeds there and only the Endpoints filter refuses the Role.
             await using TestClient offEndpoint = await TestClient
                 .ConnectWithCertificateAsync(
-                    EndpointUrl, "workstation without encryption", WorkstationSubject, encrypted: false, ct: ct)
+                    EndpointUrl, "workstation without encryption", WorkstationSubject, encrypted: false,
+                    userTrustedBy: ServerConfiguration, ct: ct)
                 .ConfigureAwait(false);
 
             Assert.That(
@@ -780,11 +783,13 @@ namespace Opc.Ua.Samples.Tests
                 .ConfigureAwait(false);
 
             await using TestClient registered = await TestClient
-                .ConnectWithCertificateAsync(EndpointUrl, "the registered client", null, encrypted: true, ct: ct)
+                .ConnectWithCertificateAsync(
+                    EndpointUrl, "the registered client", null, encrypted: true, userTrustedBy: ServerConfiguration, ct: ct)
                 .ConfigureAwait(false);
 
             await using TestClient sibling = await TestClient
-                .ConnectWithCertificateAsync(EndpointUrl, "a client with the same subject", null, encrypted: true, ct: ct)
+                .ConnectWithCertificateAsync(
+                    EndpointUrl, "a client with the same subject", null, encrypted: true, userTrustedBy: ServerConfiguration, ct: ct)
                 .ConfigureAwait(false);
 
             Assert.That(

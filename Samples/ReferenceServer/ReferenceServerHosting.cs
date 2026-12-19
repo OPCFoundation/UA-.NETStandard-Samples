@@ -59,11 +59,6 @@ namespace Microsoft.Extensions.DependencyInjection
             return services.AddSampleServer<ReferenceServer>(
                 configurationFile ?? ConfigurationFile,
                 server => {
-                    foreach (INodeManagerFactory factory in Quickstarts.Servers.Utils.NodeManagerFactories)
-                    {
-                        server.AddNodeManager(factory);
-                    }
-
                     foreach (IAsyncNodeManagerFactory factory in Quickstarts.Servers.Utils.AsyncNodeManagerFactories)
                     {
                         server.AddNodeManager(factory);

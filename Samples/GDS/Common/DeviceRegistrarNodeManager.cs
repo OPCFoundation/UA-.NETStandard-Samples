@@ -162,7 +162,7 @@ namespace Opc.Ua.Gds.Server
             registrar.AddReference(ReferenceTypeIds.Organizes, true, Opc.Ua.ObjectIds.ObjectsFolder);
             references.Add(new NodeStateReference(ReferenceTypeIds.Organizes, false, registrar.NodeId));
 
-            await AddPredefinedNodeAsync(SystemContext, registrar, cancellationToken).ConfigureAwait(false);
+            await AddPredefinedNodeAsync(SystemContext, registrar, PredefinedNodeRegistration.TopLevel, cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>

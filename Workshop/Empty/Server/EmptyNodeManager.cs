@@ -123,7 +123,7 @@ namespace Quickstarts.EmptyServer
             trigger.AddChild(property);
 
             // save in dictionary.
-            await AddPredefinedNodeAsync(SystemContext, trigger, cancellationToken).ConfigureAwait(false);
+            await AddPredefinedNodeAsync(SystemContext, trigger, PredefinedNodeRegistration.TopLevel, cancellationToken).ConfigureAwait(false);
 
 #pragma warning disable CA2000 // Justification: Node ownership is transferred to the server address space.
             ReferenceTypeState referenceType = new ReferenceTypeState();
@@ -144,7 +144,7 @@ namespace Quickstarts.EmptyServer
             references.Add(new NodeStateReference(referenceType.NodeId, true, trigger.NodeId));
 
             // save in dictionary.
-            await AddPredefinedNodeAsync(SystemContext, referenceType, cancellationToken).ConfigureAwait(false);
+            await AddPredefinedNodeAsync(SystemContext, referenceType, PredefinedNodeRegistration.TopLevel, cancellationToken).ConfigureAwait(false);
         }
         #endregion
     }

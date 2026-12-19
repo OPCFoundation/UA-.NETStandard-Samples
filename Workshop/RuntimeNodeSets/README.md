@@ -66,7 +66,7 @@ server.AddRuntimeNodeSet(controller.ControlModelOptions());
 ```csharp
 // Server/RuntimeNodeSetController.cs - the vendor model, once the server is up
 m_vendor = await ApplyAsync(
-    NodeManagerBatchChange.Add(VendorFactory(revision)),
+    LifecycleChange.Add(VendorFactory(revision)),
     revision,
     cancellationToken);
 ```
@@ -76,8 +76,8 @@ only has to be served. It reads the `Models` metadata of the file during the cal
 namespace the document claims is in the namespace table before the server starts.
 
 The vendor model is added through the lifecycle instead, from a startup task. Every
-replacement and removal is made against the exact `NodeManagerRegistration` it changes,
-and adding the model through the lifecycle is the simplest way to hold that registration:
+replacement and removal is made against the exact `NodeManagerSlot` it changes,
+and adding the model through the lifecycle is the simplest way to hold that slot:
 it is what the commit returns. It also lets `Load` after a `Remove` take the same route
 as the first load.
 
@@ -93,10 +93,10 @@ as the first load.
 three steps, in `RuntimeNodeSetController.ApplyAsync`:
 
 ```csharp
-await using IPreparedNodeManagerBatch prepared =
+await using IPreparedChanges prepared =
     await m_lifecycle.PrepareAsync([change], cancellationToken);
 
-NodeManagerBatchResult result = await prepared.CommitAsync(
+LifecycleResult result = await prepared.CommitAsync(
     ct => DecideAsync(prepared, revision, ct),
     cancellationToken);
 ```
@@ -110,8 +110,8 @@ NodeManagerBatchResult result = await prepared.CommitAsync(
 A batch which is not committed is disposed, which releases its candidates; `await using`
 covers every way out, and disposing a committed batch does nothing.
 
-**The change** is one of `NodeManagerBatchChange.Add(factory)`,
-`Replace(registration, factory, transition)` and `Remove(registration)`. The factory is a
+**The change** is one of `LifecycleChange.Add(factory)`,
+`Replace(slot, factory, transition)` and `Remove(slot)`. The factory is a
 `RuntimeNodeSetNodeManagerFactory` over the same `RuntimeNodeSetOptions` the composition
 root would take. The Methods of this sample make one change each, so each batch holds one;
 a server which replaced one model and retired another it depends on would put both in the
@@ -126,9 +126,10 @@ throws `BadConfigurationError` otherwise. A decision callback must not start ano
 lifecycle operation; the SDK rejects one.
 
 **After the commit** the change cannot be undone. A failure while retiring the old
-generation is reported in `NodeManagerBatchResult.CleanupFailure` rather than thrown, and
-the sample logs it. `result.Registrations` holds the new registration, which the
-controller keeps for the next change.
+generation is reported in `LifecycleResult.CleanupFailure` rather than thrown, and
+the sample logs it. `result.Registrations` holds a snapshot of the new registration, whose
+`Slot` the controller keeps for the next change. The slot is stable across generations;
+since SDK 2.0.4 changes name it rather than a registration.
 
 ## Calling the lifecycle from a Method handler
 

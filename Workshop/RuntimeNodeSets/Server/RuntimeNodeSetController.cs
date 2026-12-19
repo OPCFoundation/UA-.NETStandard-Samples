@@ -46,13 +46,13 @@ namespace Quickstarts.RuntimeNodeSets.Server
     /// in the composition root with <c>AddRuntimeNodeSet</c>. The vendor model - the half
     /// the Methods below replace - is added through the lifecycle from
     /// <see cref="IServerStartupTask.OnServerStartedAsync"/>, so that the controller holds
-    /// the <see cref="NodeManagerRegistration"/> every later change is made against.
+    /// the <see cref="NodeManagerSlot"/> every later change is made against.
     /// </para>
     /// <para>
     /// Every change is one transaction in three steps, see <see cref="ApplyAsync"/>:
     /// <see cref="INodeManagerLifecycle.PrepareAsync"/> builds the candidate privately,
     /// a decision callback is the last point at which it can still be refused, and
-    /// <see cref="IPreparedNodeManagerBatch.CommitAsync(Func{CancellationToken, ValueTask}, CancellationToken)"/>
+    /// <see cref="IPreparedChanges.CommitAsync(Func{CancellationToken, ValueTask}, CancellationToken)"/>
     /// publishes it in one routing switch.
     /// </para>
     /// <para>
@@ -72,7 +72,7 @@ namespace Quickstarts.RuntimeNodeSets.Server
 
         private INodeManagerLifecycle m_lifecycle;
         private ILogger m_logger;
-        private NodeManagerRegistration m_vendor;
+        private NodeManagerRegistrationSnapshot? m_vendor;
         private string m_revision;
 
         /// <summary>
@@ -142,7 +142,7 @@ namespace Quickstarts.RuntimeNodeSets.Server
         /// <remarks>
         /// The vendor model is published here rather than in the composition root so
         /// that the registration it produces is in hand: a replacement or a removal is
-        /// made against the exact <see cref="NodeManagerRegistration"/> it changes, and
+        /// made against the exact <see cref="NodeManagerSlot"/> it changes, and
         /// this is where the sample gets one to keep. A node manager composed before
         /// start up is listed in <see cref="INodeManagerLifecycle.Registrations"/> too,
         /// so it could be found there instead; publishing it here is what lets
@@ -155,7 +155,7 @@ namespace Quickstarts.RuntimeNodeSets.Server
             string revision = RuntimeNodeSetLibrary.InitialRevision;
 
             m_vendor = await ApplyAsync(
-                NodeManagerBatchChange.Add(VendorFactory(revision)),
+                LifecycleChange.Add(VendorFactory(revision)),
                 revision,
                 cancellationToken).ConfigureAwait(false);
 
@@ -263,16 +263,16 @@ namespace Quickstarts.RuntimeNodeSets.Server
         /// Once the routing switch is published it cannot be undone.</param>
         /// <returns>The registration of the published generation, or null for a
         /// removal.</returns>
-        private async ValueTask<NodeManagerRegistration> ApplyAsync(
-            NodeManagerBatchChange change,
+        private async ValueTask<NodeManagerRegistrationSnapshot?> ApplyAsync(
+            LifecycleChange change,
             string revision,
             CancellationToken cancellationToken)
         {
-            await using IPreparedNodeManagerBatch prepared = await m_lifecycle
+            await using IPreparedChanges prepared = await m_lifecycle
                 .PrepareAsync([change], cancellationToken)
                 .ConfigureAwait(false);
 
-            NodeManagerBatchResult result = await prepared
+            LifecycleResult result = await prepared
                 .CommitAsync(ct => DecideAsync(prepared, revision, ct), cancellationToken)
                 .ConfigureAwait(false);
 
@@ -295,7 +295,7 @@ namespace Quickstarts.RuntimeNodeSets.Server
         /// </summary>
         /// <remarks>
         /// <para>
-        /// <see cref="IPreparedNodeManagerBatch.CommitAsync(Func{CancellationToken, ValueTask}, CancellationToken)"/>
+        /// <see cref="IPreparedChanges.CommitAsync(Func{CancellationToken, ValueTask}, CancellationToken)"/>
         /// calls it exactly once, after rechecking that the routing has not changed since
         /// the batch was prepared and before it publishes anything. Throwing here refuses
         /// the batch: nothing is published and the caller disposes it.
@@ -311,13 +311,13 @@ namespace Quickstarts.RuntimeNodeSets.Server
         /// </para>
         /// </remarks>
         private ValueTask DecideAsync(
-            IPreparedNodeManagerBatch prepared,
+            IPreparedChanges prepared,
             string revision,
             CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            foreach (NodeManagerRegistration candidate in prepared.Registrations)
+            foreach (NodeManagerRegistrationSnapshot candidate in prepared.Registrations)
             {
                 if (candidate.NamespaceUris.Count != 1 ||
                     candidate.NamespaceUris[0] != RuntimeNodeSetLibrary.VendorNamespaceUri)
@@ -372,12 +372,12 @@ namespace Quickstarts.RuntimeNodeSets.Server
                 }
 
                 m_vendor = await ApplyAsync(
-                    NodeManagerBatchChange.Add(VendorFactory(revision)),
+                    LifecycleChange.Add(VendorFactory(revision)),
                     revision,
                     cancellationToken).ConfigureAwait(false);
 
                 m_revision = revision;
-                long generation = m_vendor.Generation;
+                long generation = m_vendor.Value.Generation;
 
                 #pragma warning disable CA1873 // Justification: the logged values are locals read in a sample.
                 m_logger.LogInformation(
@@ -434,12 +434,12 @@ namespace Quickstarts.RuntimeNodeSets.Server
                     : NodeManagerMonitoredItemTransitionMode.Migrate;
 
                 m_vendor = await ApplyAsync(
-                    NodeManagerBatchChange.Replace(m_vendor, VendorFactory(revision), transition),
+                    LifecycleChange.Replace(m_vendor.Value.Slot, VendorFactory(revision), transition),
                     revision,
                     cancellationToken).ConfigureAwait(false);
 
                 m_revision = revision;
-                long generation = m_vendor.Generation;
+                long generation = m_vendor.Value.Generation;
 
                 #pragma warning disable CA1873 // Justification: the logged values are locals read in a sample.
                 m_logger.LogInformation(
@@ -483,7 +483,7 @@ namespace Quickstarts.RuntimeNodeSets.Server
                 }
 
                 await ApplyAsync(
-                    NodeManagerBatchChange.Remove(m_vendor),
+                    LifecycleChange.Remove(m_vendor.Value.Slot),
                     revision: null,
                     cancellationToken).ConfigureAwait(false);
 

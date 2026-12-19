@@ -204,7 +204,7 @@ namespace Quickstarts.AlarmConditionServer
                     // recursively process each area. An area and the sub-areas below it are
                     // registered together, because a sub-area is a child of its area.
                     AreaState area = CreateAndIndexAreas(null, m_configuration.Areas[ii]);
-                    await AddPredefinedNodeAsync(SystemContext, area, cancellationToken).ConfigureAwait(false);
+                    await AddPredefinedNodeAsync(SystemContext, area, PredefinedNodeRegistration.TopLevel, cancellationToken).ConfigureAwait(false);
                     rootAreas.Add(area);
                 }
             }
@@ -214,7 +214,7 @@ namespace Quickstarts.AlarmConditionServer
             // along with the dialog, the alarms and the group it created for itself.
             foreach (SourceState source in m_sources.Values)
             {
-                await AddPredefinedNodeAsync(SystemContext, source, cancellationToken).ConfigureAwait(false);
+                await AddPredefinedNodeAsync(SystemContext, source, PredefinedNodeRegistration.TopLevel, cancellationToken).ConfigureAwait(false);
             }
 
             NodeManagerBuilder builder = CreateFluentBuilder(NamespaceIndex);
