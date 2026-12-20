@@ -211,7 +211,7 @@ namespace Quickstarts.MethodsServer
             process.AddChild(start);
 
             // save in dictionary.
-            await AddPredefinedNodeAsync(SystemContext, process, cancellationToken).ConfigureAwait(false);
+            await AddPredefinedNodeAsync(SystemContext, process, PredefinedNodeRegistration.TopLevel, cancellationToken).ConfigureAwait(false);
 
             // set up method handlers.
             start.OnCallMethod2Async = OnStartAsync;

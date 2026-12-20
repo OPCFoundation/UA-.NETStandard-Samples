@@ -237,6 +237,13 @@ namespace Opc.Ua.Samples.Tests
                         Is.True,
                         "The client certificate of the sample could not be created.");
 
+                    // the sample client signs in with its application certificate, which
+                    // the server no longer auto-accepts as a user certificate (SDK 2.0.4):
+                    // trust it the way an administrator would
+                    await TestClient
+                        .TrustUserCertificateAsync(host.Configuration, configuration, ct)
+                        .ConfigureAwait(true);
+
                     using Form form = sample.CreateMainForm(configuration, NullTelemetry.Instance);
 
                     SampleFormDriver.CreateHandles(form);

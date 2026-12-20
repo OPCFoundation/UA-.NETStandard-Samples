@@ -39,6 +39,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Opc.Ua;
+using Opc.Ua.Server;
 using Opc.Ua.Server.Fluent;
 using Quickstarts.DataTypes.Types;
 
@@ -114,7 +115,7 @@ namespace Quickstarts.DataTypes
 
             foreach (NodeState node in typeNodes)
             {
-                await AddPredefinedNodeAsync(context, node, cancellationToken).ConfigureAwait(false);
+                await AddPredefinedNodeAsync(context, node, PredefinedNodeRegistration.TopLevel, cancellationToken).ConfigureAwait(false);
             }
 
             await base.LoadPredefinedNodesAsync(context, externalReferences, cancellationToken).ConfigureAwait(false);

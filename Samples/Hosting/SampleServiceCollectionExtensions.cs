@@ -211,6 +211,14 @@ namespace Microsoft.Extensions.DependencyInjection
             services.TryAddSingleton(TimeProvider.System);
             services.TryAddSingleton<TServer>();
 
+            // Sample convenience only: anonymous sessions may write, call Methods, update
+            // history and manage nodes. Since SDK 2.0.4 a hosted server makes anonymous
+            // sessions read-only on every node whose node or namespace grants nothing,
+            // and the sample clients connect anonymously by default. Remove this in
+            // production and grant RolePermissions where anonymous access is wanted.
+            services.Configure<OpcUaServerOptions>(
+                options => options.AnonymousAccess = AnonymousAccess.Unrestricted);
+
             // the forms of the server samples show the running server and take the
             // shared StandardServer, so they do not have to know the server class.
             services.AddSingleton<StandardServer>(

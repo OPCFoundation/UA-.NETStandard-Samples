@@ -216,6 +216,11 @@ namespace Opc.Ua.Samples.Tests
         /// False to open an anonymous Session instead, with the same certificate on its secure
         /// channel only - which is how a test shows that the channel certificate earns nothing.
         /// </param>
+        /// <param name="userTrustedBy">
+        /// The configuration of the server to sign in to. Before the sign in the certificate
+        /// is added to its trusted user certificates, see
+        /// <see cref="TrustUserCertificateAsync"/>; null leaves the certificate untrusted.
+        /// </param>
         /// <param name="ct">The cancellation token.</param>
         public static async Task<TestClient> ConnectWithCertificateAsync(
             string endpointUrl,
@@ -223,6 +228,7 @@ namespace Opc.Ua.Samples.Tests
             string certificateSubject,
             bool encrypted,
             bool signIn = true,
+            ApplicationConfiguration userTrustedBy = null,
             CancellationToken ct = default)
         {
             return await ConnectCoreAsync(
@@ -232,8 +238,46 @@ namespace Opc.Ua.Samples.Tests
                 encrypted ? EndpointChoice.EncryptedOnly : EndpointChoice.UnsecuredOnly,
                 certificateSubject,
                 signIn,
-                ct)
+                ct,
+                userTrustedBy)
                 .ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Adds the application instance certificate of a client to the trusted user
+        /// certificates of a server, so the client can sign in with it.
+        /// </summary>
+        /// <remarks>
+        /// Since SDK 2.0.4 a server validates the certificate of an X.509 user token on its
+        /// own: <see cref="SecurityConfiguration.AutoAcceptUntrustedCertificates"/> applies
+        /// to application instance certificates only, so a user certificate has to be in
+        /// <see cref="SecurityConfiguration.TrustedUserCertificates"/> (or be issued by a
+        /// certificate in <see cref="SecurityConfiguration.UserIssuerCertificates"/>). This
+        /// is the step an administrator takes for a real client; only the public part of
+        /// the certificate is added.
+        /// </remarks>
+        /// <param name="server">The configuration of the server.</param>
+        /// <param name="client">The configuration of the client.</param>
+        /// <param name="ct">The cancellation token.</param>
+        public static async Task TrustUserCertificateAsync(
+            ApplicationConfiguration server,
+            ApplicationConfiguration client,
+            CancellationToken ct = default)
+        {
+            ArgumentNullException.ThrowIfNull(server);
+            ArgumentNullException.ThrowIfNull(client);
+
+            using Certificate certificate = await client.SecurityConfiguration
+                .FindApplicationCertificateAsync(
+                    SecurityPolicies.Basic256Sha256, false, NullTelemetry.Instance, ct)
+                .ConfigureAwait(false)
+                ?? throw new InvalidOperationException("The client has no application certificate.");
+
+            using Certificate publicPart = Certificate.FromRawData(certificate.RawData);
+            using ICertificateStore store = server.SecurityConfiguration.TrustedUserCertificates
+                .OpenStore(NullTelemetry.Instance);
+
+            await store.AddAsync(publicPart, ct: ct).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -317,7 +361,8 @@ namespace Opc.Ua.Samples.Tests
             EndpointChoice choice,
             string certificateSubject,
             bool signInWithCertificate,
-            CancellationToken ct)
+            CancellationToken ct,
+            ApplicationConfiguration userTrustedBy = null)
         {
             TemporaryPki pki = null;
             ApplicationInstance application = null;
@@ -337,6 +382,12 @@ namespace Opc.Ua.Samples.Tests
 
                 if (signInWithCertificate)
                 {
+                    if (userTrustedBy != null)
+                    {
+                        await TrustUserCertificateAsync(userTrustedBy, configuration, ct)
+                            .ConfigureAwait(false);
+                    }
+
                     identity = await Opc.Ua.Samples.Client.SampleIdentities
                         .FromApplicationCertificateAsync(configuration, ct)
                         .ConfigureAwait(false);

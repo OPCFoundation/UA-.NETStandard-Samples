@@ -134,7 +134,7 @@ namespace Quickstarts.UserAuthenticationServer
             state.OnSimpleWriteValueAsync = OnWriteValueAsync;
 
             // save in dictionary.
-            await AddPredefinedNodeAsync(SystemContext, process, cancellationToken).ConfigureAwait(false);
+            await AddPredefinedNodeAsync(SystemContext, process, PredefinedNodeRegistration.TopLevel, cancellationToken).ConfigureAwait(false);
         }
 
         public async ValueTask<AttributeWriteResult> OnWriteValueAsync(

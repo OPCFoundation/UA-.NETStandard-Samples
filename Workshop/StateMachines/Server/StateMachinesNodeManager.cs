@@ -294,7 +294,7 @@ namespace Quickstarts.StateMachines.Server
             // and registered before the builder runs: the builder resolves the nodes it is
             // asked to wire among the predefined nodes.
             BaseObjectState machine = CreateMachine();
-            await AddPredefinedNodeAsync(SystemContext, machine, cancellationToken).ConfigureAwait(false);
+            await AddPredefinedNodeAsync(SystemContext, machine, PredefinedNodeRegistration.TopLevel, cancellationToken).ConfigureAwait(false);
 
             NodeManagerBuilder builder = CreateFluentBuilder(NamespaceIndex);
             Configure(builder);

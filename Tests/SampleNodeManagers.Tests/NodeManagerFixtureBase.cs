@@ -71,6 +71,12 @@ namespace Opc.Ua.Samples.Tests
         /// </summary>
         protected string EndpointUrl => m_host.EndpointUrl;
 
+        /// <summary>
+        /// The configuration of the running sample server, for a test which has to trust a
+        /// user certificate on it, see <see cref="TestClient.TrustUserCertificateAsync"/>.
+        /// </summary>
+        protected ApplicationConfiguration ServerConfiguration => m_host.Configuration;
+
         [OneTimeSetUp]
         public async Task StartSampleAsync()
         {
